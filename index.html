@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>On Bloody Ground - Roster Builder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@18.2.0",
+        "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+        "lucide-react": "https://esm.sh/lucide-react@0.263.1"
+      }
+    }
+    </script>
+    
+    <script src="https://unpkg.com/@babel/standalone@7.23.6/babel.min.js"></script>
+
+    <style>
+        .print-display { display: none; }
+        .auto-expand-textarea { overflow-y: hidden; resize: none; display: block; width: 100%; word-wrap: break-word; white-space: pre-wrap; }
+
+        .tahoma-heading {
+            font-family: Tahoma, Verdana, Segoe, sans-serif !important;
+        }
+
+        .ink-saver-active.unit-card { border-color: #000 !important; }
+        .ink-saver-active .header-print { background-color: white !important; color: black !important; border-bottom: 2px solid black !important; }
+        .ink-saver-active .keyword-footer-print { background-color: white !important; color: black !important; border: 1px solid black !important; }
+        .ink-saver-active .stat-grid-print { border-color: black !important; }
+        .ink-saver-active .stat-cell-print { border-right-color: black !important; }
+
+        @media print {
+            @page { 
+                size: auto; 
+                margin: 15mm 10mm 15mm 10mm;
+            }
+            @page :left { content: none; }
+            @page :right { content: none; }
+            @page :first { content: none; }
+
+            html, body { 
+                height: auto !important; 
+                overflow: visible !important; 
+                margin: 0 !important; 
+                padding: 0 !important; 
+                background-color: white !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            #root { display: block !important; width: 100% !important; height: auto !important; overflow: visible !important; }
+            .no-print { display: none !important; }
+            
+            .print-army-header {
+                display: block !important;
+                border-bottom: 4px solid #0f172a !important;
+                padding-bottom: 12px !important;
+                margin-bottom: 20px !important;
+                width: 100% !important;
+            }
+
+            .print-grid { 
+                display: grid !important; 
+                grid-template-columns: repeat(2, 1fr) !important; 
+                gap: 6mm !important; 
+                width: 100% !important; 
+                align-items: start !important; 
+                padding-bottom: 10mm !important;
+            }
+            
+            .unit-card { 
+                break-inside: avoid-page !important;
+                page-break-inside: avoid !important;
+                -webkit-column-break-inside: avoid !important;
+                display: inline-block !important;
+                vertical-align: top;
+                width: 100% !important; 
+                border: 2px solid #0f172a !important; 
+                margin-bottom: 6mm !important; 
+                box-shadow: none !important;
+                border-radius: 0px !important; 
+                background-color: white !important;
+                position: relative !important;
+            }
+
+            .header-print {
+                padding: 8px 12px !important;
+                display: flex !important;
+                justify-content: space-between !important;
+                align-items: center !important;
+                border-bottom: 2px solid #0f172a !important;
+                border-radius: 0px !important; 
+            }
+
+            .print-display { white-space: pre-wrap; display: block !important; font-size: inherit; width: 100%; }
+            input, textarea, select { display: none !important; }
+            
+            .stat-grid-print { 
+                border: 2px solid #0f172a !important; 
+                display: grid !important; 
+                grid-template-columns: repeat(5, 1fr) !important; 
+                background-color: white !important;
+                border-radius: 0px !important; 
+            }
+            .stat-cell-print { 
+                border-right: 2px solid #0f172a !important; 
+            }
+            .stat-cell-print:last-child { border-right: none !important; }
+
+            .weapon-header-print {
+                border-bottom: 2px solid #0f172a !important;
+                background-color: transparent !important;
+            }
+
+            .keyword-footer-print {
+                border-radius: 0px !important; 
+                margin-top: 8px !important;
+                padding: 6px 8px !important;
+            }
+
+            .army-info-box-print {
+                border: 2px solid #0f172a !important;
+                border-radius: 0px !important; 
+                padding: 12px !important;
+                margin-bottom: 15px !important;
+                break-inside: avoid !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-neutral-100 text-neutral-900 font-sans">
+    <div id="root"></div>
+
+    <script type="text/babel" data-type="module" data-presets="react">
+        import React, { useState, useEffect, useRef, useMemo } from 'react';
+        import { createRoot } from 'react-dom/client';
+        import { 
+            Swords, Star, Plus, Trash2, Printer, FileDown,
+            Users, Users2, Settings, X, Tag, 
+            ChevronDown, Coins, Shield,
+            Zap, Target, ChevronRight, MinusCircle,
+            Copy, Layers, Eye, EyeOff, Percent, Hash, RefreshCcw, AlertTriangle, AlertCircle, Wind,
+            Upload, Download, BookOpen, Info, Calculator, Flame, Cloud, Droplet, FileUp, Save, ListFilter,
+            ChevronUp
+        } from 'lucide-react';
+
+        const ElephantIcon = ({ size = 16, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <path d="M11 5c-3 0-5 2-5 5v5" />
+                <path d="M6 10c0-1.5 1-3 3-3" />
+                <path d="M11 10c0-2 2-4 5-4s5 2 5 6v3" />
+                <path d="M21 15v5h-3v-3" />
+                <path d="M11 15v5H8v-5" />
+                <path d="M16 15v5h-3v-5" />
+                <path d="M6 15h5" />
+                <path d="M3 13c0-1.5 1-3 3-3" />
+                <path d="M16 10c0-1 1-2 2-2" />
+            </svg>
+        );
+
+        const SmokeIcon = ({ size = 16, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <path d="M2 17.5c0-1.5 1.5-2.5 3-2.5 1-3 3.5-4 5.5-3.5 1.5-3 5-3 7 0 2.5 0 4.5 2 4.5 4.5S20 21 17.5 21H5c-1.5 0-3-1.5-3-3.5Z" />
+                <path d="M8 12.5c-1-1-1-3 0-4s3-1 4 0" />
+                <path d="M12 9.5c.5-1.5 2-2.5 3.5-2.5 1.5 0 2.5 1 2.5 2.5" />
+            </svg>
+        );
+
+        const LOGO_DATA = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAACXBIWXMAAAsTAAALEwEAmpwYAAAFmUlEQVR4nO2dW2hcVRiAv9nNTOalN7mY9mKbS2pTiWjVFpGCoL6Igi9S8EERX/SleO37IvggeKu2vqiIFvFB8UXRVrS+KCqKUKuNoo0mTY2mSTVJ09xcZybNbe90H8Yy0ybN7N77X6v7D8xidM5kz5mP/6y19mHmK6Xp27ZtXwG2AxuBa8AbFEXxlvG0oY9X/S9W/Z99AuwFuoAnpZT9wLRS6pU0fUfOAd8CvwE/AD8AX8D0K6X6pJT3SykHwAbmD38G7APuAdbVfO2H67RNSvlVpM99I32vR/rcf9L3/qfof3f6f1f63y29vR/m6X8t09/709+v6v+Xp79fkP5er/S596V/vy/9vV6e/q+q/v063IeI9P480vcF6W89pX9flP6en+7pL5V+21fS3+s96fc6fV+Z7tkrva/DfYpIf89Pf++V/l7v7zXpvv8ovf976f0fS+/fL73/P0r/71Lp9yv9O73Su7V6/2vS+9+X3r9Pev8+6fP7vTzd86Xpnr3S+/O65/P6+y8p/fup9Pe6pP+/W3r/B9L7P5T+/6Xpnp06vPd3vY6m98M8/fP9Xp/+3Srd9/e69P590m97Xfr7S9Mv8p7eF/K65y/rnr+qX6zV63Wun/v+O53u2S69/p709wHp99XpfmB3us8f9D6P/X+p9P++9Pee9P8vTfd8rve/7v16Xv/Xv67f9/68fr/X6/f7Xp/p/vS+/0v3/E6v+76U/v2q/v8A9wHHAeeO2GMcN8Uea8Ie68geY8ceE8AeG8IeO8AeO8UeO8UeO8UeO8UeO8UeO8AeO8UeO8IeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO8UeO8UeO+IeO8UeO8AeO/zX7XUfG+vUu8u/f8q8COwArgInNf7D8CjwNPAM8Ax4InK9oYfBvYBnwDfA98A7wCvAnuBl4CvKn/nBeBt4C3gVeAF4D69fg/o+98D7q7974pS6m/X0l+iUupvo2Yf9Xf/Af07D2tD3j4YAAAAAElFTkSuQmCC";
+
+        const INITIAL_UNITS = [];
+        const INITIAL_ARMY_INFO = { name: "", commandPoints: "", armyValue: "", manualTotal: "", notes: "" };
+        const DEFAULT_COLORS = { move: '#f97316', save: '#0ea5e9', ld: '#1e3a8a', hit: '#22c55e', wound: '#ef4444' };
+        
+        const DEFAULT_LAYOUT = {
+            rulesFontSize: 14, weaponFontSize: 13, hitWoundFontSize: 22,
+            statLabelFontSize: 10, keywordsFontSize: 12, moveFontSize: 20,
+            statRowHeight: 56, unitNameFontSize: 18, totalFontSize: 20,
+            globalShowWeapons: true, globalShowRules: true, globalShowKeywords: true, globalShowArms: true,
+            showPercentages: false, showArmyNotes: true, showPointsBreakdown: true,
+            smokeAndShotMode: false, inkSaver: false
+        };
+
+        const COMMANDER_RANKS = ["General", "Sub-Commander", "Leader"];
+        const RANK_INFLUENCE_MAP = {
+            "General": '12"',
+            "Sub-Commander": '6"',
+            "Leader": "-"
+        };
+
+        const UNIT_TYPES = [
+            { label: 'Commander', icon: Star, color: 'bg-indigo-600', key: 'commander', order: 0 },
+            { label: 'Infantry', icon: Users, color: 'bg-slate-700', key: 'infantry', order: 1, subTypes: [{ label: 'Formed Infantry', key: 'formed' }, { label: 'Skirmishing Infantry', key: 'skirmishing' }] },
+            { label: 'Cavalry', icon: Zap, color: 'bg-yellow-400', key: 'cavalry', order: 2, subTypes: [{ label: 'Formed Cavalry', key: 'formed' }, { label: 'Skirmishing Cavalry', key: 'skirmishing' }] },
+            { label: 'War Machine', icon: Target, color: 'bg-red-800', key: 'war_machine', order: 3 },
+            { label: 'Beasts of War', icon: ElephantIcon, color: 'bg-emerald-700', key: 'beast', order: 4 }
+        ];
+
+        const formatStatForDisplay = (value, suffix) => {
+            if (!value) return "";
+            if (value === "-") return "-";
+            const cleanValue = value.toString().replace(/[^\d]/g, '');
+            if (cleanValue === "") return value;
+            return `${cleanValue}${suffix}`;
+        };
+
+        const AutoTextarea = ({ value, onChange, placeholder, style, className }) => {
+            const textareaRef = useRef(null);
+            useEffect(() => { if (textareaRef.current) { textareaRef.current.style.height = 'auto'; textareaRef.current.style.height = textareaRef.current.scrollHeight + 'px'; } }, [value]);
+            return <textarea ref={textareaRef} value={value} onChange={onChange} placeholder={placeholder} className={`auto-expand-textarea ${className}`} style={style} rows={1} />;
+        };
+
+        function App() {
+            const [deleteTargetId, setDeleteTargetId] = useState(null);
+            const [showSettings, setShowSettings] = useState(false);
+            const [showAddMenu, setShowAddMenu] = useState(false);
+            const [showAllyMenu, setShowAllyMenu] = useState(false);
+            const [showMercMenu, setShowMercMenu] = useState(false);
+            const [confirmClear, setConfirmClear] = useState(false);
+            const [openSubPath, setOpenSubPath] = useState({ section: null, key: null });
+            const [feedback, setFeedback] = useState(null);
+
+            const addMenuRef = useRef(null);
+            const allyMenuRef = useRef(null);
+            const mercMenuRef = useRef(null);
+            const fileInputRef = useRef(null);
+            const unitImportRef = useRef(null);
+
+            const STORAGE_KEY_SUFFIX = '-v32'; 
+
+            const [units, setUnits] = useState(() => {
+                const savedData = localStorage.getItem('wargame-roster-data' + STORAGE_KEY_SUFFIX);
+                return savedData ? JSON.parse(savedData) : INITIAL_UNITS;
+            });
+
+            const [armyInfo, setArmyInfo] = useState(() => {
+                const savedInfo = localStorage.getItem('wargame-roster-info' + STORAGE_KEY_SUFFIX);
+                return savedInfo ? JSON.parse(savedInfo) : INITIAL_ARMY_INFO;
+            });
+
+            const [colors, setColors] = useState(() => {
+                const savedColors = localStorage.getItem('wargame-roster-colors' + STORAGE_KEY_SUFFIX);
+                return savedColors ? JSON.parse(savedColors) : DEFAULT_COLORS;
+            });
+
+            const [layout, setLayout] = useState(() => {
+                const savedLayout = localStorage.getItem('wargame-roster-layout' + STORAGE_KEY_SUFFIX);
+                const parsed = savedLayout ? JSON.parse(savedLayout) : {};
+                return { ...DEFAULT_LAYOUT, ...parsed };
+            });
+
+            useEffect(() => { localStorage.setItem('wargame-roster-data' + STORAGE_KEY_SUFFIX, JSON.stringify(units)); }, [units]);
+            useEffect(() => { localStorage.setItem('wargame-roster-info' + STORAGE_KEY_SUFFIX, JSON.stringify(armyInfo)); }, [armyInfo]);
+            useEffect(() => { localStorage.setItem('wargame-roster-colors' + STORAGE_KEY_SUFFIX, JSON.stringify(colors)); }, [colors]);
+            useEffect(() => { localStorage.setItem('wargame-roster-layout' + STORAGE_KEY_SUFFIX, JSON.stringify(layout)); }, [layout]);
+
+            useEffect(() => {
+                if (feedback) {
+                    const timer = setTimeout(() => setFeedback(null), 3000);
+                    return () => clearTimeout(timer);
+                }
+            }, [feedback]);
+
+            const handleExportFile = () => {
+                const listName = armyInfo.name.trim() || "Untitled Army";
+                const exportData = {
+                    version: "OBG-v32",
+                    type: "army",
+                    name: listName,
+                    timestamp: new Date().toLocaleString(),
+                    data: { units, armyInfo, layout, colors }
+                };
+                const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `${listName.toLowerCase().replace(/\s+/g, '-')}-roster.json`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+                setFeedback("Roster file saved");
+            };
+
+            const handleExportUnit = (unit) => {
+                const unitName = unit.name.trim() || unit.typeLabel || "Unnamed Unit";
+                const exportData = {
+                    version: "OBG-v32",
+                    type: "unit",
+                    name: unitName,
+                    timestamp: new Date().toLocaleString(),
+                    data: unit
+                };
+                const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `${unitName.toLowerCase().replace(/\s+/g, '-')}-unit.json`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+                setFeedback(`Unit "${unitName}" saved`);
+            };
+
+            const handleImportFile = (event) => {
+                const file = event.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const imported = JSON.parse(e.target.result);
+                        if (imported && imported.type === "unit") {
+                            const unitData = { ...imported.data, id: Date.now() };
+                            setUnits(prev => [unitData, ...prev]);
+                            setFeedback(`Imported unit "${imported.name}"`);
+                        } else if (imported && imported.data) {
+                            setUnits(imported.data.units);
+                            setArmyInfo(imported.data.armyInfo);
+                            setLayout(imported.data.layout || DEFAULT_LAYOUT);
+                            setColors(imported.data.colors || DEFAULT_COLORS);
+                            setFeedback(`Imported army "${imported.name || 'Army List'}"`);
+                        } else {
+                            throw new Error("Invalid format");
+                        }
+                    } catch (err) {
+                        setFeedback("Error: Invalid file format");
+                    }
+                    event.target.value = '';
+                };
+                reader.readAsText(file);
+            };
+
+            const handleImportUnitFile = (event) => {
+                const file = event.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const imported = JSON.parse(e.target.result);
+                        if (imported && imported.type === "unit" && imported.data) {
+                            const unitData = { ...imported.data, id: Date.now() };
+                            setUnits(prev => [unitData, ...prev]);
+                            setFeedback(`Unit "${imported.name}" added`);
+                            setShowAddMenu(false); setShowAllyMenu(false); setShowMercMenu(false);
+                        } else {
+                            setFeedback("Error: Not a valid unit file");
+                        }
+                    } catch (err) {
+                        setFeedback("Error reading unit file");
+                    }
+                    event.target.value = '';
+                };
+                reader.readAsText(file);
+            };
+
+            useEffect(() => {
+                const handleClickOutside = (event) => {
+                    if (addMenuRef.current && !addMenuRef.current.contains(event.target)) setShowAddMenu(false);
+                    if (allyMenuRef.current && !allyMenuRef.current.contains(event.target)) setShowAllyMenu(false);
+                    if (mercMenuRef.current && !mercMenuRef.current.contains(event.target)) setShowMercMenu(false);
+                };
+                document.addEventListener('mousedown', handleClickOutside);
+                return () => document.removeEventListener('mousedown', handleClickOutside);
+            }, []);
+
+            const handleClearArmy = () => { setUnits([]); setArmyInfo(INITIAL_ARMY_INFO); setConfirmClear(false); };
+            const confirmDeleteUnit = () => { if (deleteTargetId) { setUnits(prev => prev.filter(u => u.id !== deleteTargetId)); setDeleteTargetId(null); } };
+
+            const addUnit = (typeKey, subKey = null, isAlly = false, isMercenary = false) => {
+                const newId = Date.now();
+                const typeInfo = UNIT_TYPES.find(t => t.key === typeKey);
+                
+                let finalLabel = typeInfo.label;
+                if (subKey === 'formed') {
+                    finalLabel = `Formed ${typeInfo.label}`;
+                } else if (subKey === 'skirmishing') {
+                    finalLabel = `Skirmishing ${typeInfo.label}`;
+                }
+
+                const newUnit = {
+                    id: newId, 
+                    type: typeKey, 
+                    subType: subKey,
+                    typeLabel: finalLabel, 
+                    isAlly, 
+                    isMercenary, 
+                    isBlackPowder: false,
+                    unitMultiplier: 1,
+                    showWeapons: null, showRules: null, showKeywords: null, showArms: null,
+                    name: "", movement: "", armour: "", leadership: "", command: "", influence: typeKey === 'commander' ? '12"' : "", 
+                    rank: typeKey === 'commander' ? "General" : "",
+                    modelCount: "", pointsPerModel: "", totalPoints: "", keywords: "", 
+                    specialRules: "", armsAndArmor: "", weapons: [{ name: "", hit: "", wound: "" }] 
+                };
+                setUnits(prev => [newUnit, ...prev]);
+                setShowAddMenu(false); setShowAllyMenu(false); setShowMercMenu(false);
+            };
+
+            const duplicateUnit = (unit) => {
+                const newId = Date.now() + Math.random();
+                const copy = { ...unit, id: newId, weapons: unit.weapons.map(w => ({...w})) };
+                setUnits(prev => [copy, ...prev]);
+            };
+
+            const updateUnit = (id, field, value) => {
+                setUnits(prevUnits => prevUnits.map(u => {
+                    if (u.id !== id) return u;
+                    let finalValue = value;
+                    if (field === 'unitMultiplier') finalValue = value === "" ? "" : Math.max(1, parseInt(value) || 1);
+                    const updated = { ...u, [field]: finalValue };
+                    if (field === 'rank' && u.type === 'commander') {
+                        updated.influence = RANK_INFLUENCE_MAP[value] || "";
+                    }
+                    if (field === 'modelCount' || field === 'pointsPerModel') {
+                        const qtyStr = field === 'modelCount' ? value : u.modelCount;
+                        const ppmStr = field === 'pointsPerModel' ? value : u.pointsPerModel;
+                        if (qtyStr !== "" && ppmStr !== "") {
+                            const qty = parseFloat(qtyStr) || 0;
+                            const ppm = parseFloat(ppmStr) || 0;
+                            updated.totalPoints = (qty * ppm).toString();
+                        } else {
+                            updated.totalPoints = "";
+                        }
+                    }
+                    return updated;
+                }));
+            };
+
+            const moveUnit = (index, direction) => {
+                const newUnits = [...units];
+                const newIndex = index + direction;
+                if (newIndex >= 0 && newIndex < newUnits.length) {
+                    [newUnits[index], newUnits[newIndex]] = [newUnits[newIndex], newUnits[index]];
+                    setUnits(newUnits);
+                }
+            };
+
+            const formatOnBlur = (id, field, value, suffix) => { 
+                if (value && value !== "-") updateUnit(id, field, formatStatForDisplay(value, suffix)); 
+            };
+
+            const toggleUnitSection = (id, section, currentGlobal) => {
+                setUnits(units.map(u => {
+                    if (u.id !== id) return u;
+                    let nextVal = u[section] === null ? !currentGlobal : (u[section] === !currentGlobal ? currentGlobal : null);
+                    return { ...u, [section]: nextVal };
+                }));
+            };
+
+            const updateWeapon = (unitId, weaponIndex, field, value) => {
+                setUnits(units.map(u => {
+                    if (u.id !== unitId) return u;
+                    const newWeapons = [...u.weapons];
+                    newWeapons[weaponIndex] = { ...newWeapons[weaponIndex], [field]: value };
+                    return { ...u, weapons: newWeapons };
+                }));
+            };
+
+            const formatWeaponOnBlur = (unitId, weaponIndex, field, value, suffix) => { if (value) updateWeapon(unitId, weaponIndex, field, formatStatForDisplay(value, suffix)); };
+            const removeWeapon = (unitId, weaponIndex) => { setUnits(units.map(u => u.id !== unitId ? u : { ...u, weapons: u.weapons.filter((_, i) => i !== weaponIndex) })); };
+            
+            const handleOrganizeUnits = () => {
+                setUnits(prev => [...prev].sort((a, b) => {
+                    if (a.isAlly !== b.isAlly) return a.isAlly ? 1 : -1;
+                    if (a.isMercenary !== b.isMercenary) return a.isMercenary ? 1 : -1;
+                    const typeA = UNIT_TYPES.find(t => t.key === a.type);
+                    const typeB = UNIT_TYPES.find(t => t.key === b.type);
+                    if (typeA.order !== typeB.order) return typeA.order - typeB.order;
+                    if (a.type === 'commander' && b.type === 'commander') {
+                        const rankA = COMMANDER_RANKS.indexOf(a.rank);
+                        const rankB = COMMANDER_RANKS.indexOf(b.rank);
+                        if (rankA !== rankB) return rankA - rankB;
+                    }
+                    return b.id - a.id;
+                }));
+                setFeedback("Units organized (Generals first)");
+            };
+
+            const isVisible = (unitValue, globalValue) => unitValue === null ? globalValue : unitValue;
+
+            const calcUnitPointsOnly = useMemo(() => {
+                return units.reduce((sum, unit) => sum + ((parseFloat(unit.totalPoints) || 0) * (parseInt(unit.unitMultiplier) || 1)), 0);
+            }, [units]);
+
+            // Logic changed here: Manual input is now an adjustment added to the unit total
+            const grandTotalPoints = useMemo(() => {
+                const adj = parseFloat(armyInfo.manualTotal) || 0;
+                return calcUnitPointsOnly + adj;
+            }, [calcUnitPointsOnly, armyInfo.manualTotal]);
+
+            const grandTotalCommandPoints = useMemo(() => {
+                return units.reduce((sum, unit) => sum + ((parseFloat(unit.command) || 0) * (parseInt(unit.unitMultiplier) || 1)), 0);
+            }, [units]);
+
+            const armyLimit = parseFloat(armyInfo.armyValue) || 0;
+            const isOverLimit = armyLimit > 0 && grandTotalPoints > armyLimit;
+            const armyValuePoints = armyLimit || grandTotalPoints || 1;
+
+            const formatPercentage = (val, total) => {
+                if (!total) return "0.0%";
+                return ((val / total) * 100).toFixed(1) + "%";
+            };
+
+            const categoryBreakdown = useMemo(() => {
+                return UNIT_TYPES.map(type => {
+                    const catTotal = units
+                        .filter(u => u.type === type.key && !u.isAlly)
+                        .reduce((sum, u) => sum + ((parseFloat(u.totalPoints) || 0) * (parseInt(u.unitMultiplier) || 1)), 0);
+                    const count = units.filter(u => u.type === type.key && !u.isAlly).length;
+                    return { ...type, total: catTotal, count };
+                });
+            }, [units]);
+
+            const skirmishTotal = useMemo(() => {
+                return units
+                    .filter(u => u.subType === 'skirmishing' && !u.isAlly)
+                    .reduce((sum, u) => sum + ((parseFloat(u.totalPoints) || 0) * (parseInt(u.unitMultiplier) || 1)), 0);
+            }, [units]);
+            
+            const skirmishCount = useMemo(() => units.filter(u => u.subType === 'skirmishing' && !u.isAlly).length, [units]);
+            const alliesTotal = useMemo(() => units.filter(u => u.isAlly).reduce((sum, u) => sum + ((parseFloat(u.totalPoints) || 0) * (parseInt(u.unitMultiplier) || 1)), 0), [units]);
+            const alliesCount = useMemo(() => units.filter(u => u.isAlly).length, [units]);
+            const mercsTotal = useMemo(() => units.filter(u => u.isMercenary).reduce((sum, u) => sum + ((parseFloat(u.totalPoints) || 0) * (parseInt(u.unitMultiplier) || 1)), 0), [units]);
+            const mercsCount = useMemo(() => units.filter(u => u.isMercenary).length, [units]);
+            const blackPowderTotal = useMemo(() => units.filter(u => u.isBlackPowder).reduce((sum, u) => sum + ((parseFloat(u.totalPoints) || 0) * (parseInt(u.unitMultiplier) || 1)), 0), [units]);
+            const blackPowderCount = useMemo(() => units.filter(u => u.isBlackPowder).length, [units]);
+
+            const renderUnitTypeItem = (type, section) => {
+                const hasSub = !!type.subTypes;
+                const isActive = openSubPath.section === section && openSubPath.key === type.key;
+                const isAlly = section === 'ally';
+                const isMerc = section === 'merc';
+                let iconColor = isAlly ? 'bg-cyan-600' : (isMerc ? 'bg-amber-600' : type.color);
+
+                return (
+                    <div key={`${section}-${type.key}`} className="relative">
+                        <button 
+                            onClick={(e) => { 
+                                e.stopPropagation(); 
+                                if (hasSub) setOpenSubPath(isActive ? { section: null, key: null } : { section, key: type.key }); 
+                                else addUnit(type.key, null, isAlly, isMerc); 
+                            }} 
+                            className={`w-full flex items-center justify-center p-3 text-center transition-colors border-b border-slate-50 last:border-0 ${isActive ? 'bg-slate-100' : 'hover:bg-slate-50'}`}
+                        >
+                            <div className="flex flex-col items-center gap-1.5">
+                                <div className={`p-1.5 rounded-lg text-white ${iconColor} ${type.key === 'cavalry' && !isAlly && !isMerc ? 'text-slate-900' : ''}`}>
+                                    <type.icon size={16}/>
+                                </div>
+                                <span className="font-bold text-xs text-slate-700">{type.label}</span>
+                                {hasSub && <ChevronDown size={14} className={`text-slate-400 transition-transform ${isActive ? 'rotate-180' : ''}`} />}
+                            </div>
+                        </button>
+                        {hasSub && isActive && (
+                            <div className="bg-slate-100/50 flex flex-col items-center">
+                                {type.subTypes.map(sub => (
+                                    <button 
+                                        key={sub.key} 
+                                        onClick={() => addUnit(type.key, sub.key, isAlly, isMerc)} 
+                                        className="w-full p-2.5 text-center text-[10px] font-black uppercase tracking-wider text-slate-500 hover:bg-white hover:text-slate-900 border-b last:border-0 border-slate-200"
+                                    >
+                                        {sub.label}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                );
+            };
+
+            const renderImportButton = () => (
+                <button 
+                    onClick={() => unitImportRef.current.click()} 
+                    className="w-full flex items-center justify-center gap-2 p-3 bg-slate-100 hover:bg-slate-200 text-slate-500 transition-colors"
+                >
+                    <FileUp size={14}/>
+                    <span className="font-black uppercase tracking-widest text-[9px]">Import .json</span>
+                </button>
+            );
+
+            const visibleCategories = useMemo(() => {
+                const cats = categoryBreakdown.filter(c => c.count > 0);
+                const extra = [];
+                if (skirmishCount > 0) extra.push({ label: 'Skirmish', total: skirmishTotal, colorClass: 'border-slate-200 bg-slate-50/50', textClass: 'text-slate-500' });
+                if (alliesCount > 0) extra.push({ label: 'Allies', total: alliesTotal, colorClass: 'border-cyan-100 bg-cyan-50/30', textClass: 'text-cyan-600' });
+                if (mercsCount > 0) extra.push({ label: 'Mercs', total: mercsTotal, colorClass: 'border-amber-100 bg-amber-50/30', textClass: 'text-amber-600' });
+                if (layout.smokeAndShotMode && blackPowderCount > 0) {
+                    extra.push({ label: 'Black Powder', total: blackPowderTotal, colorClass: layout.inkSaver ? 'border-black bg-white' : 'bg-slate-900 text-white border-slate-900', textClass: layout.inkSaver ? 'text-black' : 'text-slate-400', isBlackPowder: true });
+                }
+                return { cats, extra };
+            }, [categoryBreakdown, skirmishCount, skirmishTotal, alliesCount, alliesTotal, mercsCount, mercsTotal, layout.smokeAndShotMode, blackPowderCount, blackPowderTotal, layout.inkSaver]);
+
+            return (
+                <div className={`min-h-screen p-4 md:p-8 print:p-0 bg-neutral-100 print:bg-white font-sans text-slate-900 ${layout.inkSaver ? 'ink-saver-active-print' : ''}`}>
+                    <input type="file" ref={fileInputRef} onChange={handleImportFile} accept=".json" className="hidden" />
+                    <input type="file" ref={unitImportRef} onChange={handleImportUnitFile} accept=".json" className="hidden" />
+                    
+                    {feedback && (
+                        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[500] no-print px-6 py-3 bg-slate-900 text-white rounded-full font-black uppercase tracking-widest text-[10px] shadow-2xl animate-bounce">
+                            {feedback}
+                        </div>
+                    )}
+
+                    {(deleteTargetId !== null || confirmClear) && (
+                        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[300] flex items-center justify-center p-4 no-print">
+                            <div className="bg-white rounded-3xl shadow-2xl p-8 max-sm w-full text-center">
+                                <div className="mx-auto w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mb-4"><AlertCircle size={32} /></div>
+                                <h3 className="text-xl font-black uppercase tracking-tight mb-2">Are you sure?</h3>
+                                <p className="text-slate-500 mb-8">This action cannot be undone and will permanently remove {confirmClear ? 'the entire army' : 'this unit'}.</p>
+                                <div className="grid grid-cols-2 gap-3">
+                                    <button onClick={() => { setDeleteTargetId(null); setConfirmClear(false); }} className="py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-black uppercase tracking-widest text-xs">Cancel</button>
+                                    <button onClick={confirmClear ? handleClearArmy : confirmDeleteUnit} className="py-3 px-4 bg-red-600 hover:bg-red-700 text-white rounded-xl font-black uppercase tracking-widest text-xs">Confirm</button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="max-w-6xl mx-auto mb-8 flex flex-col items-center no-print gap-6">
+                        <div className="flex flex-col items-center">
+                            <img src={LOGO_DATA} alt="WiP Games Logo" className="w-16 h-auto mb-2 opacity-80" />
+                            <h1 className="text-4xl md:text-6xl font-black text-slate-900 tracking-tighter tahoma-heading">ON BLOODY GROUND</h1>
+                        </div>
+
+                        <div className="flex flex-col items-center gap-4 w-full">
+                            <div className="flex flex-wrap justify-center items-center gap-3 w-full">
+                                <div className="relative flex-1 min-w-[140px] max-w-[200px]" ref={addMenuRef}>
+                                    <button onClick={() => { setShowAddMenu(!showAddMenu); setShowAllyMenu(false); setShowMercMenu(false); setOpenSubPath({section:null, key:null}); }} className="w-full flex items-center justify-center gap-2 bg-slate-900 text-white px-4 py-3 rounded-full font-black uppercase tracking-widest text-[10px] sm:text-xs shadow-lg hover:scale-105 transition-all active:scale-95"><Plus size={16}/> Unit <ChevronDown size={12}/></button>
+                                    {showAddMenu && (
+                                        <div className="absolute top-full left-1/2 -translate-x-1/2 mt-3 w-48 bg-white border border-slate-200 rounded-2xl shadow-2xl z-[100] overflow-hidden animate-in fade-in slide-in-from-top-2">
+                                            <div className="p-2.5 border-b border-slate-100 bg-slate-50 text-center">
+                                                <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Core Units</span>
+                                            </div>
+                                            {UNIT_TYPES.map((type) => renderUnitTypeItem(type, 'core'))}
+                                            {renderImportButton()}
+                                        </div>
+                                    )}
+                                </div>
+                                <div className="relative flex-1 min-w-[140px] max-w-[200px]" ref={mercMenuRef}>
+                                    <button onClick={() => { setShowMercMenu(!showMercMenu); setShowAddMenu(false); setShowAllyMenu(false); setOpenSubPath({section:null, key:null}); }} className="w-full flex items-center justify-center gap-2 bg-amber-600 text-white px-4 py-3 rounded-full font-black uppercase tracking-widest text-[10px] sm:text-xs shadow-lg hover:scale-105 transition-all active:scale-95"><Coins size={16}/> Merc <ChevronDown size={12}/></button>
+                                    {showMercMenu && (
+                                        <div className="absolute top-full left-1/2 -translate-x-1/2 mt-3 w-48 bg-white border border-slate-200 rounded-2xl shadow-2xl z-[100] overflow-hidden animate-in fade-in slide-in-from-top-2">
+                                            <div className="p-2.5 border-b border-slate-100 bg-slate-50 text-center">
+                                                <span className="text-[9px] font-black uppercase tracking-widest text-amber-500">Mercenary</span>
+                                            </div>
+                                            {UNIT_TYPES.map((type) => renderUnitTypeItem(type, 'merc'))}
+                                            {renderImportButton()}
+                                        </div>
+                                    )}
+                                </div>
+                                <div className="relative flex-1 min-w-[140px] max-w-[200px]" ref={allyMenuRef}>
+                                    <button onClick={() => { setShowAllyMenu(!showAllyMenu); setShowAddMenu(false); setShowMercMenu(false); setOpenSubPath({section:null, key:null}); }} className="w-full flex items-center justify-center gap-2 bg-cyan-700 text-white px-4 py-3 rounded-full font-black uppercase tracking-widest text-[10px] sm:text-xs shadow-lg hover:scale-105 transition-all active:scale-95"><Users2 size={16}/> Ally <ChevronDown size={12}/></button>
+                                    {showAllyMenu && (
+                                        <div className="absolute top-full left-1/2 -translate-x-1/2 mt-3 w-48 bg-white border border-slate-200 rounded-2xl shadow-2xl z-[100] overflow-hidden animate-in fade-in slide-in-from-top-2">
+                                            <div className="p-2.5 border-b border-slate-100 bg-slate-50 text-center">
+                                                <span className="text-[9px] font-black uppercase tracking-widest text-cyan-600">Allies</span>
+                                            </div>
+                                            {UNIT_TYPES.map((type) => renderUnitTypeItem(type, 'ally'))}
+                                            {renderImportButton()}
+                                        </div>
+                                    )}
+                                </div>
+                                <button 
+                                    onClick={handleOrganizeUnits}
+                                    className="p-3 bg-white border-2 border-slate-200 text-slate-500 rounded-full transition-all hover:bg-slate-50 hover:text-slate-900 hover:border-slate-900"
+                                    title="Organize Units"
+                                >
+                                    <ListFilter size={18}/>
+                                </button>
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-center gap-3">
+                                <button onClick={() => setConfirmClear(true)} title="Clear Roster" className="p-3 bg-white border-2 border-slate-200 text-red-500 rounded-full transition-all hover:bg-red-50"><RefreshCcw size={18}/></button>
+                                <div className="h-8 w-px bg-slate-200 mx-1 hidden sm:block"></div>
+                                <button onClick={handleExportFile} title="Save File" className="flex items-center gap-2 px-5 py-3 bg-indigo-600 text-white rounded-full font-black uppercase tracking-widest text-[11px] shadow-lg hover:scale-105 transition-all active:scale-95"><Download size={16}/> Save</button>
+                                <button onClick={() => fileInputRef.current.click()} title="Load File" className="flex items-center gap-2 px-5 py-3 bg-white border-2 border-indigo-600 text-indigo-600 rounded-full font-black uppercase tracking-widest text-[11px] shadow-md hover:bg-indigo-50 transition-all active:scale-95"><Upload size={16}/> Load</button>
+                                <div className="h-8 w-px bg-slate-200 mx-1 hidden sm:block"></div>
+                                <button onClick={() => setLayout(l => ({...l, showPercentages: !l.showPercentages}))} title="Toggle % View" className={`p-3 rounded-full transition-all border-2 ${layout.showPercentages ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-white border-slate-200 text-slate-500'}`}><Percent size={18}/></button>
+                                <button onClick={() => setShowSettings(true)} title="Settings" className={`p-3 border-2 rounded-full shadow-sm transition-colors ${showSettings ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'}`}><Settings size={18}/></button>
+                                <button onClick={() => window.print()} className="flex items-center gap-2 bg-green-600 text-white px-6 py-3 rounded-full font-black uppercase tracking-widest shadow-lg hover:bg-green-700 transition-all"><Printer size={18}/> PRINT</button>
+                            </div>
+                        </div>
+
+                        <div className="w-full bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col gap-6">
+                            <div className="flex flex-col md:flex-row gap-6 items-stretch w-full">
+                                <div className="flex-1">
+                                    <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1 text-center md:text-left">Army Name</label>
+                                    <input type="text" value={armyInfo.name} onChange={e => setArmyInfo({...armyInfo, name: e.target.value})} className="w-full font-black text-2xl md:text-3xl outline-none placeholder:text-slate-200 text-center md:text-left" placeholder="ARMY NAME..."/>
+                                </div>
+                                <div className="flex justify-center md:justify-end gap-3 w-full md:w-auto">
+                                    <div className={`flex-1 md:flex-none text-center px-3 sm:px-6 py-3 border-2 rounded-xl min-w-[70px] transition-colors ${isOverLimit ? 'border-red-600 bg-red-50' : 'border-slate-900'}`}>
+                                        <div className="text-[8px] sm:text-[10px] font-black text-slate-400 uppercase leading-none mb-1">Total</div>
+                                        <div className={`text-xl sm:text-2xl font-black flex items-center justify-center gap-1 ${isOverLimit ? 'text-red-600' : ''}`}>
+                                            {isOverLimit && <AlertTriangle size={18} />}
+                                            <div className="relative group flex items-center">
+                                                <input 
+                                                    type="text" 
+                                                    value={armyInfo.manualTotal} 
+                                                    onChange={e => setArmyInfo({...armyInfo, manualTotal: e.target.value})}
+                                                    className="bg-slate-100 rounded px-1 text-center outline-none font-black w-14 sm:w-16 italic text-indigo-600 no-print"
+                                                    placeholder="+0"
+                                                />
+                                                <span className="mx-1 no-print font-light text-slate-300">=</span>
+                                                <div className="text-xl sm:text-2xl font-black">
+                                                    {grandTotalPoints}
+                                                </div>
+                                            </div>
+                                            <div className="print-display font-black text-2xl">
+                                                {grandTotalPoints}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="flex-1 md:flex-none text-center px-3 sm:px-4 py-3 border-2 border-slate-900 rounded-xl relative overflow-hidden group min-w-[60px]">
+                                        <div className="text-[8px] sm:text-[10px] font-black text-slate-400 uppercase leading-none mb-1">Limit</div>
+                                        <input type="text" value={armyInfo.armyValue || ""} onChange={e => setArmyInfo({...armyInfo, armyValue: e.target.value})} className="text-xl sm:text-2xl font-black w-14 sm:w-16 text-center outline-none bg-transparent" placeholder=""/>
+                                    </div>
+                                    <div className="flex-1 md:flex-none text-center px-3 sm:px-6 py-3 border-2 border-slate-900 rounded-xl min-w-[70px]">
+                                        <div className="text-[8px] sm:text-[10px] font-black text-slate-400 uppercase leading-none mb-1">CPs</div>
+                                        <div className="text-xl sm:text-2xl font-black">{grandTotalCommandPoints}</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            {layout.showPointsBreakdown && (visibleCategories.cats.length > 0 || visibleCategories.extra.length > 0) && (
+                                <div className="flex flex-wrap justify-center gap-2 animate-in fade-in zoom-in-95 duration-300">
+                                    {visibleCategories.cats.map(cat => (
+                                        <div key={cat.key} className="flex-1 min-w-[75px] max-w-[120px] p-2 border border-slate-100 rounded-xl text-center">
+                                            <div className="text-[8px] font-black uppercase text-slate-400 mb-1">{cat.label}</div>
+                                            <div className="font-black text-sm">{layout.showPercentages ? formatPercentage(cat.total, armyValuePoints) : cat.total}</div>
+                                        </div>
+                                    ))}
+                                    {visibleCategories.extra.map((item, idx) => (
+                                        <div key={idx} className={`flex-1 min-w-[75px] max-w-[120px] p-2 border rounded-xl text-center ${item.colorClass}`}>
+                                            <div className={`text-[8px] font-black uppercase mb-1 ${item.textClass}`}>{item.label}</div>
+                                            <div className={`font-black text-sm ${item.isBlackPowder ? (layout.inkSaver ? 'text-black' : 'text-white') : (item.textClass.replace('600', '700'))}`}>
+                                                {layout.showPercentages ? formatPercentage(item.total, armyValuePoints) : item.total}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    <div className={`print-army-header hidden ${layout.inkSaver ? 'border-black' : 'border-slate-900'}`}>
+                        <div className="flex justify-between items-end mb-4">
+                            <div className="flex items-end gap-3">
+                                <img src={LOGO_DATA} alt="Logo" className="w-10 h-auto mb-1" />
+                                <div>
+                                    <h1 className="text-4xl font-black uppercase tracking-tighter leading-none tahoma-heading">
+                                        {armyInfo.name || "UNTITLED ARMY"}
+                                    </h1>
+                                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mt-1">On Bloody Ground Roster</p>
+                                </div>
+                            </div>
+                            <div className="flex gap-4">
+                                <div className="text-right">
+                                    <div className="text-[8px] font-black text-slate-400 uppercase">Total Pts</div>
+                                    <div className={`text-2xl font-black ${isOverLimit ? 'text-red-600' : ''}`}>{grandTotalPoints}</div>
+                                </div>
+                                <div className="text-right">
+                                    <div className="text-[8px] font-black text-slate-400 uppercase">Limit</div>
+                                    <div className="text-2xl font-black">{armyInfo.armyValue || grandTotalPoints || 0}</div>
+                                </div>
+                                <div className="text-right">
+                                    <div className="text-[8px] font-black text-slate-400 uppercase">CPs</div>
+                                    <div className="text-2xl font-black">{grandTotalCommandPoints}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="max-w-6xl mx-auto mb-6">
+                        {layout.showArmyNotes && (
+                            <div className={`bg-white border-2 rounded-2xl overflow-hidden army-info-box-print ${layout.inkSaver ? 'border-black' : 'border-slate-900'}`}>
+                                <div className={`p-2 px-4 flex items-center gap-2 ${layout.inkSaver ? 'bg-white text-black border-b-2 border-black' : 'bg-slate-900 text-white'}`}>
+                                    <BookOpen size={16}/>
+                                    <span className="text-[10px] font-black uppercase tracking-widest">Army Information</span>
+                                </div>
+                                <div className="p-4">
+                                    <AutoTextarea 
+                                        value={armyInfo.notes} 
+                                        onChange={e => setArmyInfo({...armyInfo, notes: e.target.value})} 
+                                        className="bg-transparent text-slate-700 outline-none leading-relaxed w-full no-print min-h-[60px]" 
+                                        placeholder="Add army rules, backstory, or special notes here..."
+                                        style={{ fontSize: layout.rulesFontSize }}
+                                    />
+                                    <div className="print-display text-slate-800 leading-relaxed italic" style={{ fontSize: layout.rulesFontSize }}>{armyInfo.notes}</div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6 items-start print-grid">
+                        {units.map((unit, index) => {
+                            const typeConfig = UNIT_TYPES.find(t => t.key === unit.type) || UNIT_TYPES[1];
+                            const Icon = typeConfig.icon;
+                            let headerColor = unit.isAlly ? 'bg-cyan-700' : (unit.isMercenary ? 'bg-amber-600' : typeConfig.color);
+                            let textColor = (unit.type === 'cavalry' && !unit.isAlly && !unit.isMercenary) ? 'text-slate-900' : 'text-white';
+                            const isCommander = unit.type === 'commander';
+                            const multiplier = parseInt(unit.unitMultiplier) || 1;
+                            const basePoints = parseFloat(unit.totalPoints) || 0;
+                            const totalCardPoints = basePoints * multiplier;
+                            const pointsDisplay = multiplier > 1 ? `${basePoints} (${totalCardPoints})` : `${basePoints}`;
+
+                            const statCols = isCommander 
+                                ? [{ label: 'Move', field: 'movement', color: colors.move, suffix: '"' }, { label: 'Save', field: 'armour', color: colors.save, suffix: '+' }, { label: 'Inf', field: 'influence', color: colors.ld, suffix: '"' }, { label: 'CPs', field: 'command', color: colors.ld }, { label: 'Rank', field: 'rank', color: '#64748b', isDropdown: true }]
+                                : [{ label: 'Move', field: 'movement', color: colors.move, suffix: '"' }, { label: 'Save', field: 'armour', color: colors.save, suffix: '+' }, { label: 'Ld', field: 'leadership', color: colors.ld }, { label: 'Points', field: 'pointsPerModel', color: '#64748b' }, { label: 'Qty', field: 'modelCount', color: '#64748b' }];
+
+                            const isWeaponsVisible = isVisible(unit.showWeapons, layout.globalShowWeapons);
+                            const isRulesVisible = isVisible(unit.showRules, layout.globalShowRules);
+                            const isKeywordsVisible = isVisible(unit.showKeywords, layout.globalShowKeywords);
+                            const isArmsVisible = isVisible(unit.showArms, layout.globalShowArms);
+
+                            return (
+                                <div key={unit.id} className={`unit-card bg-white border-2 flex flex-col shadow-md relative overflow-hidden break-inside-avoid ${layout.inkSaver ? 'ink-saver-active border-black shadow-none' : 'border-slate-900'}`}>
+                                    <div className={`${layout.inkSaver ? 'bg-white text-black border-b-2 border-black' : headerColor + ' ' + textColor} p-2 px-3 flex justify-between items-center header-print`}>
+                                        <div className="flex items-center gap-2"><Icon size={14}/><span className="text-[10px] font-bold uppercase tracking-widest">{unit.typeLabel}</span></div>
+                                        <div className="flex items-center gap-1.5 sm:gap-2">
+                                            {layout.smokeAndShotMode && (
+                                                <button 
+                                                    onClick={() => updateUnit(unit.id, 'isBlackPowder', !unit.isBlackPowder)} 
+                                                    className={`p-1.5 rounded-lg border-2 transition-all no-print flex items-center justify-center ${unit.isBlackPowder ? (layout.inkSaver ? 'bg-black border-black text-white' : 'bg-white border-white text-slate-900') : (layout.inkSaver ? 'border-slate-200 text-slate-300' : 'border-white/30 text-white/50 hover:border-white')}`}
+                                                    title="Black Powder Unit"
+                                                >
+                                                    <SmokeIcon size={14} />
+                                                </button>
+                                            )}
+                                            <div className="flex items-center gap-0.5 bg-black/10 rounded-lg p-0.5 no-print">
+                                                <button onClick={() => toggleUnitSection(unit.id, 'showArms', layout.globalShowArms)} className={`p-1 rounded transition-opacity ${isArmsVisible ? 'opacity-100' : 'opacity-20'}`} title="Toggle Arms and Armour"><Shield size={12}/></button>
+                                                <button onClick={() => toggleUnitSection(unit.id, 'showWeapons', layout.globalShowWeapons)} className={`p-1 rounded transition-opacity ${isWeaponsVisible ? 'opacity-100' : 'opacity-20'}`} title="Toggle Weapons"><Swords size={12}/></button>
+                                                <button onClick={() => toggleUnitSection(unit.id, 'showRules', layout.globalShowRules)} className={`p-1 rounded transition-opacity ${isRulesVisible ? 'opacity-100' : 'opacity-20'}`} title="Toggle Rules"><Settings size={12}/></button>
+                                                <button onClick={() => toggleUnitSection(unit.id, 'showKeywords', layout.globalShowKeywords)} className={`p-1 rounded transition-opacity ${isKeywordsVisible ? 'opacity-100' : 'opacity-20'}`} title="Toggle Keywords"><Tag size={12}/></button>
+                                            </div>
+                                            
+                                            <div className="flex flex-col gap-0 no-print" title="Move Unit">
+                                                <button onClick={() => moveUnit(index, -1)} disabled={index === 0} className={`p-0.5 rounded transition-all ${index === 0 ? 'opacity-10' : 'hover:bg-black/20'}`}><ChevronUp size={12}/></button>
+                                                <button onClick={() => moveUnit(index, 1)} disabled={index === units.length - 1} className={`p-0.5 rounded transition-all ${index === units.length - 1 ? 'opacity-10' : 'hover:bg-black/20'}`}><ChevronDown size={12}/></button>
+                                            </div>
+
+                                            <div className="flex items-center gap-1 px-1 py-0.5 rounded text-[10px] font-black border border-current/40 no-print" title="Multiplier">
+                                                <Layers size={10}/>
+                                                <input type="text" value={unit.unitMultiplier} onChange={e => updateUnit(unit.id, 'unitMultiplier', e.target.value)} className="w-5 bg-transparent text-center outline-none" />
+                                            </div>
+                                            <div className="flex items-center gap-1 no-print">
+                                                <button onClick={() => handleExportUnit(unit)} className="opacity-40 hover:opacity-100" title="Export Unit File"><Save size={14}/></button>
+                                                <button onClick={() => duplicateUnit(unit)} className="opacity-40 hover:opacity-100" title="Duplicate"><Copy size={14}/></button>
+                                                <button onClick={() => setDeleteTargetId(unit.id)} className="opacity-40 hover:opacity-100" title="Delete"><Trash2 size={16}/></button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="p-4 flex flex-col gap-3">
+                                        <div className="flex justify-between items-start gap-2">
+                                            <div className="flex-1">
+                                                <div className="flex items-center gap-2">
+                                                    <input type="text" value={unit.name} onChange={e => updateUnit(unit.id, 'name', e.target.value)} className="w-full font-black uppercase outline-none no-print" style={{ fontSize: layout.unitNameFontSize }} placeholder="Unit Name..."/>
+                                                </div>
+                                                <div className="print-display font-black uppercase" style={{ fontSize: layout.unitNameFontSize }}>
+                                                    <div className="flex items-center gap-2">
+                                                        <span>{multiplier > 1 ? `${multiplier}x ` : ""}{unit.name || unit.typeLabel}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="flex flex-col items-end">
+                                                <span className="text-[8px] font-black text-slate-300 uppercase mb-1">Pts {multiplier > 1 ? '(Total)' : ''}</span>
+                                                <div className="flex items-center gap-1">
+                                                    <input type="text" value={unit.totalPoints} onChange={e => updateUnit(unit.id, 'totalPoints', e.target.value)} className="text-right font-black outline-none bg-transparent w-16 no-print border-b border-transparent focus:border-slate-200" style={{ fontSize: layout.totalFontSize }} placeholder="" />
+                                                    {multiplier > 1 && <span className="no-print font-black text-slate-400" style={{ fontSize: layout.totalFontSize }}>({totalCardPoints})</span>}
+                                                </div>
+                                                <div className="print-display font-black text-right" style={{ fontSize: layout.totalFontSize }}>{pointsDisplay}</div>
+                                            </div>
+                                        </div>
+                                        <div className={`stat-grid-print grid border-2 bg-white grid-cols-5 overflow-hidden ${layout.inkSaver ? 'border-black' : 'border-slate-900'}`} style={{ height: layout.statRowHeight }}>
+                                            {statCols.map((stat, i) => (
+                                                <div key={i} className={`stat-cell-print flex flex-col justify-start items-center border-r-2 last:border-r-0 px-0.5 pt-1 ${layout.inkSaver ? 'border-black' : 'border-slate-900'}`} style={{ color: layout.inkSaver ? 'black' : stat.color }}>
+                                                    <span className="font-black uppercase tracking-tighter leading-none mb-0.5 text-center block" style={{ fontSize: layout.statLabelFontSize }}>{stat.label}</span>
+                                                    <div className="flex-grow flex items-center justify-center w-full">
+                                                        {stat.isDropdown ? (
+                                                            <>
+                                                                <select value={unit[stat.field]} onChange={e => updateUnit(unit.id, stat.field, e.target.value)} className="w-full text-center font-black outline-none bg-transparent no-print appearance-none cursor-pointer" style={{ fontSize: 11 }} >
+                                                                    {COMMANDER_RANKS.map(r => <option key={r} value={r}>{r}</option>)}
+                                                                </select>
+                                                                <div className="print-display font-black text-center" style={{ fontSize: 11 }}>{unit[stat.field]}</div>
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <input type="text" value={unit[stat.field]} onChange={e => updateUnit(unit.id, stat.field, e.target.value)} onBlur={stat.suffix ? (e => formatOnBlur(unit.id, stat.field, e.target.value, stat.suffix)) : undefined} className="w-full text-center font-black outline-none bg-transparent no-print" style={{ fontSize: layout.moveFontSize }} placeholder="-" />
+                                                                <div className="print-display font-black text-center" style={{ fontSize: layout.moveFontSize }}>{stat.suffix ? formatStatForDisplay(unit[stat.field], stat.suffix) : unit[stat.field]}</div>
+                                                            </>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                        {isWeaponsVisible && (
+                                            <div>
+                                                <div className={`grid grid-cols-12 gap-2 border-b-2 text-[10px] font-black uppercase mb-1 pb-1 weapon-header-print ${layout.inkSaver ? 'border-black' : 'border-slate-900'}`}>
+                                                    <div className="col-span-6">Weapon</div>
+                                                    <div className="col-span-3 text-center" style={{ color: layout.inkSaver ? 'black' : colors.hit }}>Hit</div>
+                                                    <div className="col-span-3 text-center" style={{ color: layout.inkSaver ? 'black' : colors.wound }}>Wound</div>
+                                                </div>
+                                                {unit.weapons.map((weapon, idx) => (
+                                                    <div key={idx} className="grid grid-cols-12 gap-2 items-center py-1 border-b border-slate-100 last:border-0 group relative">
+                                                        <div className="col-span-6 flex items-center gap-1">
+                                                            <button onClick={() => removeWeapon(unit.id, idx)} className="no-print opacity-0 group-hover:opacity-100 text-red-400"><MinusCircle size={14}/></button>
+                                                            <input type="text" value={weapon.name} onChange={e => updateWeapon(unit.id, idx, 'name', e.target.value)} className="w-full font-bold outline-none no-print bg-transparent" placeholder="Weapon..." style={{ fontSize: layout.weaponFontSize }}/>
+                                                            <div className="print-display font-bold" style={{ fontSize: layout.weaponFontSize }}>{weapon.name}</div>
+                                                        </div>
+                                                        <div className="col-span-3 text-center" style={{ color: layout.inkSaver ? 'black' : colors.hit }}>
+                                                            <input type="text" value={weapon.hit} onChange={e => updateWeapon(unit.id, idx, 'hit', e.target.value)} onBlur={e => formatWeaponOnBlur(unit.id, idx, 'hit', e.target.value, '+')} className="w-full text-center font-black outline-none bg-transparent no-print" style={{ fontSize: layout.hitWoundFontSize }} />
+                                                            <div className="print-display font-black text-center" style={{ fontSize: layout.hitWoundFontSize }}>{formatStatForDisplay(weapon.hit, '+')}</div>
+                                                        </div>
+                                                        <div className="col-span-3 text-center" style={{ color: layout.inkSaver ? 'black' : colors.wound }}>
+                                                            <input type="text" value={weapon.wound} onChange={e => updateWeapon(unit.id, idx, 'wound', e.target.value)} onBlur={e => formatWeaponOnBlur(unit.id, idx, 'wound', e.target.value, '+')} className="w-full text-center font-black outline-none bg-transparent no-print" style={{ fontSize: layout.hitWoundFontSize }} />
+                                                            <div className="print-display font-black text-center" style={{ fontSize: layout.hitWoundFontSize }}>{formatStatForDisplay(weapon.wound, '+')}</div>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                                <button onClick={() => updateUnit(unit.id, 'weapons', [...unit.weapons, {name:"", hit:"", wound:""}])} className="w-full py-1 text-[10px] font-black text-slate-300 hover:text-slate-600 border-2 border-dashed border-slate-200 mt-1 no-print uppercase rounded-lg">+ Add Weapon</button>
+                                            </div>
+                                        )}
+                                        
+                                        {isArmsVisible && (
+                                            <div className={`p-3 rounded-xl border-2 flex flex-col gap-1 ${layout.inkSaver ? 'bg-white border-slate-200' : 'bg-slate-50 border-slate-100'}`}>
+                                                <AutoTextarea value={unit.armsAndArmor} onChange={e => updateUnit(unit.id, 'armsAndArmor', e.target.value)} className="bg-transparent text-slate-600 outline-none leading-tight w-full no-print font-bold placeholder:text-slate-400" placeholder="ARMS AND ARMOUR" style={{ fontSize: layout.rulesFontSize - 2 }}/>
+                                                <div className="print-display text-slate-800 leading-tight font-bold" style={{ fontSize: layout.rulesFontSize - 2 }}>{unit.armsAndArmor}</div>
+                                            </div>
+                                        )}
+
+                                        {isRulesVisible && (
+                                            <div className={`p-3 rounded-xl border-2 ${layout.inkSaver ? 'bg-white border-slate-200' : 'bg-slate-50 border-slate-100'}`}>
+                                                <AutoTextarea value={unit.specialRules} onChange={e => updateUnit(unit.id, 'specialRules', e.target.value)} className="bg-transparent text-slate-600 outline-none leading-tight w-full no-print font-bold placeholder:text-slate-400" placeholder="SPECIAL RULES" style={{ fontSize: layout.rulesFontSize - 2 }}/>
+                                                <div className="print-display text-slate-800 leading-tight font-bold" style={{ fontSize: layout.rulesFontSize - 2 }}>{unit.specialRules}</div>
+                                            </div>
+                                        )}
+                                        {isKeywordsVisible && (
+                                            <div className={`${layout.inkSaver ? 'bg-white text-black border-black border-2' : headerColor + ' ' + textColor} p-2 rounded-lg flex items-center gap-2 keyword-footer-print`}>
+                                                <Tag size={12} className="opacity-40 flex-shrink-0"/>
+                                                <input type="text" value={unit.keywords} onChange={e => updateUnit(unit.id, 'keywords', e.target.value)} className="bg-transparent w-full text-xs font-black uppercase outline-none no-print" style={{ fontSize: layout.keywordsFontSize }} placeholder="KEYWORDS..."/>
+                                                <div className="print-display font-black uppercase" style={{ fontSize: layout.keywordsFontSize }}>{unit.keywords}</div>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+
+                    {showSettings && (
+                        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[200] flex items-center justify-center p-4 no-print">
+                            <div className="bg-white rounded-3xl shadow-2xl p-8 max-md w-full max-h-[90vh] overflow-y-auto">
+                                <div className="flex justify-between items-center mb-6 sticky top-0 bg-white pb-2 z-10">
+                                    <h3 className="text-2xl font-black uppercase italic tracking-tight">Settings</h3>
+                                    <button onClick={() => setShowSettings(false)} className="p-2 hover:bg-slate-100 rounded-full transition-colors"><X size={24}/></button>
+                                </div>
+                                <div className="space-y-6">
+                                    <div className="space-y-3">
+                                        <div className="text-[10px] font-black uppercase text-slate-400 border-b pb-1">Army-Wide Visibility</div>
+                                        <button onClick={() => setLayout({...layout, showArmyNotes: !layout.showArmyNotes})} className={`w-full p-3 rounded-xl border-2 flex items-center justify-between transition-all ${layout.showArmyNotes ? 'border-slate-900 bg-slate-50' : 'border-slate-100 text-slate-400'}`}>
+                                            <div className="flex items-center gap-3 font-black uppercase text-xs"><BookOpen size={16}/> Army Information</div>
+                                            {layout.showArmyNotes ? <Eye size={16}/> : <EyeOff size={16}/>}
+                                        </button>
+                                        <button onClick={() => setLayout({...layout, globalShowArms: !layout.globalShowArms})} className={`w-full p-3 rounded-xl border-2 flex items-center justify-between transition-all ${layout.globalShowArms ? 'border-slate-900 bg-slate-50' : 'border-slate-100 text-slate-400'}`}>
+                                            <div className="flex items-center gap-3 font-black uppercase text-xs"><Shield size={16}/> Arms and Armour</div>
+                                            {layout.globalShowArms ? <Eye size={16}/> : <EyeOff size={16}/>}
+                                        </button>
+                                        <button onClick={() => setLayout({...layout, globalShowWeapons: !layout.globalShowWeapons})} className={`w-full p-3 rounded-xl border-2 flex items-center justify-between transition-all ${layout.globalShowWeapons ? 'border-slate-900 bg-slate-50' : 'border-slate-100 text-slate-400'}`}>
+                                            <div className="flex items-center gap-3 font-black uppercase text-xs"><Swords size={16}/> Weapon Profiles</div>
+                                            {layout.globalShowWeapons ? <Eye size={16}/> : <EyeOff size={16}/>}
+                                        </button>
+                                        <button onClick={() => setLayout({...layout, globalShowRules: !layout.globalShowRules})} className={`w-full p-3 rounded-xl border-2 flex items-center justify-between transition-all ${layout.globalShowRules ? 'border-slate-900 bg-slate-50' : 'border-slate-100 text-slate-400'}`}>
+                                            <div className="flex items-center gap-3 font-black uppercase text-xs"><Settings size={16}/> Special Rules</div>
+                                            {layout.globalShowRules ? <Eye size={16}/> : <EyeOff size={16}/>}
+                                        </button>
+                                        <button onClick={() => setLayout({...layout, globalShowKeywords: !layout.globalShowKeywords})} className={`w-full p-3 rounded-xl border-2 flex items-center justify-between transition-all ${layout.globalShowKeywords ? 'border-slate-900 bg-slate-50' : 'border-slate-100 text-slate-400'}`}>
+                                            <div className="flex items-center gap-3 font-black uppercase text-xs"><Tag size={16}/> Keywords</div>
+                                            {layout.globalShowKeywords ? <Eye size={16}/> : <EyeOff size={16}/>}
+                                        </button>
+                                        <button onClick={() => setLayout({...layout, showPointsBreakdown: !layout.showPointsBreakdown})} className={`w-full p-3 rounded-xl border-2 flex items-center justify-between transition-all ${layout.showPointsBreakdown ? 'border-slate-900 bg-slate-50' : 'border-slate-100 text-slate-400'}`}>
+                                            <div className="flex items-center gap-3 font-black uppercase text-xs"><Calculator size={16}/> Army Points Breakdown</div>
+                                            {layout.showPointsBreakdown ? <Eye size={16}/> : <EyeOff size={16}/>}
+                                        </button>
+                                    </div>
+
+                                    <div className="space-y-3">
+                                        <div className="text-[10px] font-black uppercase text-slate-400 border-b pb-1">Special Modes</div>
+                                        <button onClick={() => setLayout({...layout, smokeAndShotMode: !layout.smokeAndShotMode})} className={`w-full p-3 rounded-xl border-2 flex items-center justify-between transition-all ${layout.smokeAndShotMode ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-100 text-slate-400'}`}>
+                                            <div className="flex items-center gap-3 font-black uppercase text-xs"><SmokeIcon size={16}/> Smoke and Shot Mode</div>
+                                            <div className={`w-10 h-5 rounded-full relative transition-colors ${layout.smokeAndShotMode ? 'bg-green-500' : 'bg-slate-200'}`}>
+                                                <div className={`absolute top-1 w-3 h-3 bg-white rounded-full transition-all ${layout.smokeAndShotMode ? 'left-6' : 'left-1'}`}></div>
+                                            </div>
+                                        </button>
+                                        
+                                        <button onClick={() => setLayout({...layout, inkSaver: !layout.inkSaver})} className={`w-full p-3 rounded-xl border-2 flex items-center justify-between transition-all ${layout.inkSaver ? 'border-indigo-600 bg-indigo-50 text-indigo-900' : 'border-slate-100 text-slate-400'}`}>
+                                            <div className="flex items-center gap-3 font-black uppercase text-xs"><Droplet size={16}/> Ink Saver Mode</div>
+                                            <div className={`w-10 h-5 rounded-full relative transition-colors ${layout.inkSaver ? 'bg-indigo-600' : 'bg-slate-200'}`}>
+                                                <div className={`absolute top-1 w-3 h-3 bg-white rounded-full transition-all ${layout.inkSaver ? 'left-6' : 'left-1'}`}></div>
+                                            </div>
+                                        </button>
+                                    </div>
+                                    <button onClick={() => setShowSettings(false)} className="w-full py-4 border-2 border-slate-900 text-slate-900 rounded-2xl font-black uppercase hover:bg-slate-50 transition-colors">Done</button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        const root = createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
